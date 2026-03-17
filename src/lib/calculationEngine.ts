@@ -63,8 +63,8 @@ export function calculateTokenCostForFun(amount: number): number {
 }
 
 export function calculateStreakMultiplier(streak: number): number {
-  // +5% per day of streak, max 50% bonus
-  return Math.min(1.5, 1 + streak * 0.05);
+  // +10% per day of streak, max 50% bonus
+  return Math.min(1.5, 1 + streak * 0.1);
 }
 
 export function calculateBoringStreak(transactions: Transaction[]): number {
