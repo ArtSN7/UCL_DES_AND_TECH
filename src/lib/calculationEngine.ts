@@ -14,7 +14,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   // Full formula: TR = TR_base * BM (BM applied in calculateTokensForNecessity)
   const ne = monthlyNecessityEstimate || 1;
   const dMinusNE = availableMoney - ne;
-  const tokenRate = dMinusNE > 0 ? Math.max(0, ne / dMinusNE * 0.66) : 0;
+  const tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
 
   // Weekly cap: 25% of weekly available money
   const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
