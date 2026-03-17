@@ -24,8 +24,8 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   }
 
   // Weekly cap: 25% of weekly disposable income
-  const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
-  const weeklyCap = Math.max(0, Math.round(weeklyAvailable * 0.25 * 100) / 100);
+  const weeklyDisposable = disposableIncome / WEEKS_PER_MONTH;
+  const weeklyCap = Math.max(0, Math.round(weeklyDisposable * 0.25 * 100) / 100);
 
   // Money left this month
   const now = getDebugNow();
