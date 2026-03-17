@@ -4,7 +4,8 @@ import AppShell from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getSnapshot, exportCsv, wipeData } from '@/lib/budgetStore';
+import { Switch } from '@/components/ui/switch';
+import { getSnapshot, exportCsv, wipeData, getCustomTokenRate, saveCustomTokenRate } from '@/lib/budgetStore';
 import { CATEGORY_ICONS } from '@/lib/types';
 import type { TransactionCategory } from '@/lib/types';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
@@ -27,6 +28,13 @@ const StatsPage = () => {
   const snapshot = useMemo(() => getSnapshot(), []);
   const [showWipe, setShowWipe] = useState(false);
   const [wipeText, setWipeText] = useState('');
+
+  // Custom ratio state
+  const savedCustomRate = getCustomTokenRate();
+  const [customRatioEnabled, setCustomRatioEnabled] = useState(savedCustomRate !== null);
+  const [customRateInput, setCustomRateInput] = useState(savedCustomRate !== null ? String(savedCustomRate) : '');
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingRate, setPendingRate] = useState('');
 
   const categoryData = useMemo(() => {
     const map: Record<string, number> = {};
@@ -60,6 +68,33 @@ const StatsPage = () => {
     setShowWipe(false);
     toast({ title: 'Data cleared' });
     navigate('/setup');
+  };
+
+  const handleToggleCustomRatio = (checked: boolean) => {
+    setCustomRatioEnabled(checked);
+    if (!checked) {
+      saveCustomTokenRate(null);
+      setCustomRateInput('');
+      toast({ title: 'Custom ratio disabled', description: 'Token rate will be calculated automatically.' });
+    }
+  };
+
+  const handleCustomRateSubmit = (value: string) => {
+    const num = parseFloat(value);
+    if (isNaN(num) || num < 0) {
+      toast({ title: 'Invalid value', description: 'Please enter a valid positive number.' });
+      return;
+    }
+    setPendingRate(value);
+    setShowConfirmDialog(true);
+  };
+
+  const handleConfirmCustomRate = () => {
+    const num = parseFloat(pendingRate);
+    saveCustomTokenRate(num);
+    setCustomRateInput(pendingRate);
+    setShowConfirmDialog(false);
+    toast({ title: 'Custom rate saved', description: `Token rate set to ×${num.toFixed(2)}` });
   };
 
   return (
@@ -136,27 +171,39 @@ const StatsPage = () => {
           </div>
         </section>
 
-        {/* Formula */}
-        {snapshot.metrics && (
-          <section>
-            <h2 className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wider">Formula</h2>
-            <div className="rounded-2xl bg-muted/30 p-4 text-xs text-muted-foreground flex flex-col gap-1.5 font-mono">
-              <p>D = Income − Savings − Fixed − Necessities</p>
-              <p>Cap = (D ÷ 4.33) × 0.25</p>
-              <p>Earn = Amount × TR × Streak (capped)</p>
-              <p>Cost = £1 : 1 token</p>
+        {/* Custom Ratio */}
+        <section>
+          <div className="rounded-2xl bg-muted/30 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-foreground">Custom Ratio</p>
+                <p className="text-xs text-muted-foreground">Set your own earn rate</p>
+              </div>
+              <Switch checked={customRatioEnabled} onCheckedChange={handleToggleCustomRatio} />
             </div>
-          </section>
-        )}
-
-        {/* Coming soon */}
-        <div className="rounded-2xl bg-muted/30 p-4 flex items-center justify-between opacity-50">
-          <div>
-            <p className="text-sm font-medium text-foreground">Custom Ratio</p>
-            <p className="text-xs text-muted-foreground">Set your own earn rate</p>
+            {customRatioEnabled && (
+              <div className="mt-3 flex gap-2">
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={customRateInput}
+                  onChange={e => setCustomRateInput(e.target.value)}
+                  className="bg-muted/50 border-border/50 font-mono"
+                  placeholder="e.g. 1.50"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => handleCustomRateSubmit(customRateInput)}
+                  disabled={!customRateInput}
+                  className="shrink-0"
+                >
+                  Apply
+                </Button>
+              </div>
+            )}
           </div>
-          <span className="text-[10px] bg-muted px-2 py-1 rounded-full text-muted-foreground uppercase tracking-wider">Soon</span>
-        </div>
+        </section>
 
         {/* Actions */}
         <div className="flex flex-col gap-3 mt-2 pb-4">
@@ -178,6 +225,7 @@ const StatsPage = () => {
         </div>
       </div>
 
+      {/* Wipe Confirmation Dialog */}
       <Dialog open={showWipe} onOpenChange={setShowWipe}>
         <DialogContent className="glass-card">
           <DialogHeader>
@@ -200,6 +248,24 @@ const StatsPage = () => {
               className="bg-destructive text-destructive-foreground"
             >
               Wipe
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Custom Rate Confirmation Dialog */}
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent className="glass-card">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Override Token Rate</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Token Rate is calculated based on spendings. Are you sure you want to proceed?
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setShowConfirmDialog(false)}>Cancel</Button>
+            <Button onClick={handleConfirmCustomRate}>
+              Confirm
             </Button>
           </DialogFooter>
         </DialogContent>
