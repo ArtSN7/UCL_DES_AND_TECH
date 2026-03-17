@@ -67,7 +67,7 @@ const SetupPage = () => {
     const fixedTotal = rent + utilities + subscriptions;
     const testD = income - savingsAmt - fixedTotal - testNE;
     if (testD < 0) {
-      setNecError('Exceeds disposable income');
+      setNecError('Exceeds available money');
       return;
     }
     setNecError('');
@@ -160,9 +160,9 @@ const SetupPage = () => {
         {/* Preview footer */}
         <div className="sticky bottom-4 glass-card p-4 flex flex-col gap-3">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Disposable Income</span>
-            <span className={`font-semibold font-mono ${metrics.disposableIncome >= 0 ? 'text-success' : 'text-destructive'}`}>
-              £{metrics.disposableIncome.toFixed(2)}
+            <span className="text-muted-foreground">Available Money</span>
+            <span className={`font-semibold font-mono ${metrics.availableMoney >= 0 ? 'text-success' : 'text-destructive'}`}>
+              £{metrics.availableMoney.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-sm">
@@ -171,7 +171,7 @@ const SetupPage = () => {
           </div>
           <Button
             onClick={handleSave}
-            disabled={income <= 0 || metrics.disposableIncome < 0}
+            disabled={income <= 0 || metrics.availableMoney < 0}
             className="w-full mt-1 bg-primary text-primary-foreground hover:bg-primary/90 font-medium h-12"
           >
             Continue

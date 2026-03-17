@@ -8,29 +8,29 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const totalFixedCosts = setup.fixedCosts.rent + setup.fixedCosts.utilities + setup.fixedCosts.subscriptions;
   const weeklyNE = setup.weeklyNecessities.groceries + setup.weeklyNecessities.transport + setup.weeklyNecessities.laundry;
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
-  const disposableIncome = setup.income - savingsAmount - totalFixedCosts - monthlyNecessityEstimate;
+  const availableMoney = setup.income - savingsAmount - totalFixedCosts - monthlyNecessityEstimate;
 
   // Token rate (base, before BM): TR_base = D * (D - NE) / NE * 0.66
   // Full formula: TR = TR_base * BM (BM applied in calculateTokensForNecessity)
   const ne = monthlyNecessityEstimate || 1;
-  const tokenRate = disposableIncome > 0 ? Math.max(0, disposableIncome * (disposableIncome - ne) / ne * 0.66) : 0;
+  const tokenRate = availableMoney > 0 ? Math.max(0, availableMoney * (availableMoney - ne) / ne * 0.66) : 0;
 
-  // Weekly cap: 25% of weekly disposable
-  const weeklyDisposable = disposableIncome / WEEKS_PER_MONTH;
-  const weeklyCap = Math.max(0, Math.round(weeklyDisposable * 0.25 * 100) / 100);
+  // Weekly cap: 25% of weekly available money
+  const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
+  const weeklyCap = Math.max(0, Math.round(weeklyAvailable * 0.25 * 100) / 100);
 
   // Money left this month
   const now = getDebugNow();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
   const monthTransactions = transactions.filter(t => t.date >= monthStart);
   const totalSpentMonth = monthTransactions.reduce((sum, t) => sum + t.amount, 0);
-  const moneyLeftMonth = Math.max(0, disposableIncome - totalSpentMonth);
+  const moneyLeftMonth = Math.max(0, availableMoney - totalSpentMonth);
 
   // Safety state
-  const safetyState = calculateSafetyState(moneyLeftMonth, disposableIncome, savingsAmount);
+  const safetyState = calculateSafetyState(moneyLeftMonth, availableMoney, savingsAmount);
 
   return {
-    disposableIncome: Math.round(disposableIncome * 100) / 100,
+    availableMoney: Math.round(availableMoney * 100) / 100,
     tokenRate: Math.round(tokenRate * 100) / 100,
     weeklyCap: Math.round(weeklyCap * 100) / 100,
     monthlyNecessityEstimate: Math.round(monthlyNecessityEstimate * 100) / 100,
