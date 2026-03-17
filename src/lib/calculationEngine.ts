@@ -9,7 +9,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const totalFixedCosts = setup.fixedCosts.rent + setup.fixedCosts.utilities + setup.fixedCosts.subscriptions;
   const weeklyNE = setup.weeklyNecessities.groceries + setup.weeklyNecessities.transport + setup.weeklyNecessities.laundry;
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
-  const availableMoney = setup.income - savingsAmount - totalFixedCosts;
+  const disposableIncome = setup.income - savingsAmount - totalFixedCosts;
 
   // Check for custom token rate override
   const customRate = getCustomTokenRate();
@@ -19,26 +19,26 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   } else {
     // Token rate (base, before BM): TR = (D - NE) / NE * 0.66
     const ne = monthlyNecessityEstimate || 1;
-    const dMinusNE = availableMoney - ne;
+    const dMinusNE = disposableIncome - ne;
     tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
   }
 
   // Weekly cap: 25% of weekly disposable income
-  const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
-  const weeklyCap = Math.max(0, Math.round(weeklyAvailable * 0.25 * 100) / 100);
+  const weeklyDisposable = disposableIncome / WEEKS_PER_MONTH;
+  const weeklyCap = Math.max(0, Math.round(weeklyDisposable * 0.25 * 100) / 100);
 
   // Money left this month
   const now = getDebugNow();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
   const monthTransactions = transactions.filter(t => t.date >= monthStart);
   const totalSpentMonth = monthTransactions.reduce((sum, t) => sum + t.amount, 0);
-  const moneyLeftMonth = Math.max(0, availableMoney - totalSpentMonth);
+  const moneyLeftMonth = Math.max(0, disposableIncome - totalSpentMonth);
 
   // Safety state
-  const safetyState = calculateSafetyState(moneyLeftMonth, availableMoney, savingsAmount);
+  const safetyState = calculateSafetyState(moneyLeftMonth, disposableIncome, savingsAmount);
 
   return {
-    availableMoney: Math.round(availableMoney * 100) / 100,
+    disposableIncome: Math.round(disposableIncome * 100) / 100,
     tokenRate: Math.round(tokenRate * 100) / 100,
     weeklyCap: Math.round(weeklyCap * 100) / 100,
     monthlyNecessityEstimate: Math.round(monthlyNecessityEstimate * 100) / 100,

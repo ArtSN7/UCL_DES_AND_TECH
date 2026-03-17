@@ -164,7 +164,7 @@ const StatsPage = () => {
                 </div>
                 <div className="rounded-2xl bg-muted/30 p-4">
                   <p className="text-xs text-muted-foreground">Disposable Income</p>
-                  <p className="text-lg font-semibold font-mono text-success mt-1">£{snapshot.metrics.availableMoney.toFixed(0)}</p>
+                  <p className="text-lg font-semibold font-mono text-success mt-1">£{snapshot.metrics.disposableIncome.toFixed(0)}</p>
                 </div>
               </>
             )}

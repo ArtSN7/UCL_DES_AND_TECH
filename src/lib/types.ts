@@ -16,7 +16,7 @@ export interface UserSetup {
 }
 
 export interface DerivedMetrics {
-  availableMoney: number; // D = income - savings - fixedCosts - monthlyNecessities
+  disposableIncome: number; // D = income - savings - fixedCosts
   tokenRate: number; // TR
   weeklyCap: number;
   monthlyNecessityEstimate: number;
