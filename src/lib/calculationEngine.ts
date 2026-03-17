@@ -1,5 +1,6 @@
 import type { UserSetup, DerivedMetrics, SafetyState, BudgetSnapshot, Transaction, TokenLedgerEntry } from './types';
 import { getDebugNow } from './debugTime';
+import { getCustomTokenRate } from './budgetStore';
 
 const WEEKS_PER_MONTH = 4.33;
 
