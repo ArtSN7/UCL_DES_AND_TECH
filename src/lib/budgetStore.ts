@@ -5,7 +5,27 @@ const KEYS = {
   SETUP: 'funfund_setup',
   TRANSACTIONS: 'funfund_transactions',
   LEDGER: 'funfund_ledger',
+  CUSTOM_TOKEN_RATE: 'funfund_custom_token_rate',
 };
+
+export function getCustomTokenRate(): number | null {
+  try {
+    const raw = localStorage.getItem(KEYS.CUSTOM_TOKEN_RATE);
+    if (raw === null) return null;
+    const val = parseFloat(raw);
+    return isNaN(val) ? null : val;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCustomTokenRate(rate: number | null): void {
+  if (rate === null) {
+    localStorage.removeItem(KEYS.CUSTOM_TOKEN_RATE);
+  } else {
+    localStorage.setItem(KEYS.CUSTOM_TOKEN_RATE, String(rate));
+  }
+}
 
 function load<T>(key: string, fallback: T): T {
   try {

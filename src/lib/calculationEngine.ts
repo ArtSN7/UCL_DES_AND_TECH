@@ -1,5 +1,6 @@
 import type { UserSetup, DerivedMetrics, SafetyState, BudgetSnapshot, Transaction, TokenLedgerEntry } from './types';
 import { getDebugNow } from './debugTime';
+import { getCustomTokenRate } from './budgetStore';
 
 const WEEKS_PER_MONTH = 4.33;
 
@@ -10,11 +11,17 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
   const availableMoney = setup.income - savingsAmount - totalFixedCosts;
 
-  // Token rate (base, before BM): TR_base = NE / (D - NE) * 0.66
-  // Full formula: TR = TR_base * BM (BM applied in calculateTokensForNecessity)
-  const ne = monthlyNecessityEstimate || 1;
-  const dMinusNE = availableMoney - ne;
-  const tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
+  // Check for custom token rate override
+  const customRate = getCustomTokenRate();
+  let tokenRate: number;
+  if (customRate !== null) {
+    tokenRate = customRate;
+  } else {
+    // Token rate (base, before BM): TR = (D - NE) / NE * 0.66
+    const ne = monthlyNecessityEstimate || 1;
+    const dMinusNE = availableMoney - ne;
+    tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
+  }
 
   // Weekly cap: 25% of weekly available money
   const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
