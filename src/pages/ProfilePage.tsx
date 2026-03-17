@@ -62,7 +62,7 @@ const ProfilePage = () => {
     const fixedTotal = rent + utilities + subscriptions;
     const testD = income - savingsAmt - fixedTotal - testNE;
     if (testD < 0) {
-      setNecError('Exceeds disposable income');
+      setNecError('Exceeds available money');
       return;
     }
     setNecError('');
