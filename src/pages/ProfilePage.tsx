@@ -136,7 +136,7 @@ const ProfilePage = () => {
 
         {/* Fixed costs */}
         <section>
-          <h2 className="text-sm font-medium text-foreground mb-3">Fixed Costs</h2>
+          <h2 className="text-sm font-medium text-foreground mb-3">Monthly Fixed Costs</h2>
           <div className="flex flex-col gap-3">
             <CurrencyField label="Rent" value={rent} onChange={setRent} />
             <CurrencyField label="Utilities" value={utilities} onChange={setUtilities} />
