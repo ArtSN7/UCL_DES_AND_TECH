@@ -9,7 +9,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const totalFixedCosts = setup.fixedCosts.rent + setup.fixedCosts.utilities + setup.fixedCosts.subscriptions;
   const weeklyNE = setup.weeklyNecessities.groceries + setup.weeklyNecessities.transport + setup.weeklyNecessities.laundry;
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
-  const availableMoney = setup.income - savingsAmount - totalFixedCosts;
+  const disposableIncome = setup.income - savingsAmount - totalFixedCosts;
 
   // Check for custom token rate override
   const customRate = getCustomTokenRate();
