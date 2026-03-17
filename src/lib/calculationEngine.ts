@@ -23,7 +23,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
     tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
   }
 
-  // Weekly cap: 25% of weekly available money
+  // Weekly cap: 25% of weekly disposable income
   const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
   const weeklyCap = Math.max(0, Math.round(weeklyAvailable * 0.25 * 100) / 100);
 

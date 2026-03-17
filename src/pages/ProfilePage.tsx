@@ -62,7 +62,7 @@ const ProfilePage = () => {
     const fixedTotal = rent + utilities + subscriptions;
     const testD = income - savingsAmt - fixedTotal - testNE;
     if (testD < 0) {
-      setNecError('Exceeds available money');
+      setNecError('Exceeds disposable income');
       return;
     }
     setNecError('');
@@ -158,7 +158,7 @@ const ProfilePage = () => {
         {/* Preview & Save */}
         <div className="sticky bottom-4 glass-card p-4 flex flex-col gap-3">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Available Money</span>
+            <span className="text-muted-foreground">Disposable Income</span>
             <span className={`font-semibold font-mono ${metrics.availableMoney >= 0 ? 'text-success' : 'text-destructive'}`}>
               £{metrics.availableMoney.toFixed(2)}
             </span>
