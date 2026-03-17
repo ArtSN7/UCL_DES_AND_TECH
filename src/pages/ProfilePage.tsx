@@ -169,7 +169,7 @@ const ProfilePage = () => {
           </div>
           <Button
             onClick={handleSave}
-            disabled={income <= 0 || metrics.disposableIncome < 0}
+            disabled={income <= 0 || metrics.availableMoney < 0}
             className="w-full mt-1 bg-primary text-primary-foreground hover:bg-primary/90 font-medium h-12"
           >
             Save Changes
