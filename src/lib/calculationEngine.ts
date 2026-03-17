@@ -74,10 +74,6 @@ export function calculateStreakMultiplier(streak: number): number {
 }
 
 export function calculateBoringStreak(transactions: Transaction[]): number {
-  if (transactions.length === 0) return 0;
-
-  const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
-  const firstTxDate = new Date(sorted[0].date.split('T')[0] + 'T00:00:00');
   const today = getDebugNow();
   today.setHours(0, 0, 0, 0);
 
@@ -85,8 +81,6 @@ export function calculateBoringStreak(transactions: Transaction[]): number {
   const checkDate = new Date(today);
 
   for (let i = 0; i < 365; i++) {
-    // Don't count before the first transaction
-    if (checkDate < firstTxDate) break;
     const dateStr = checkDate.toISOString().split('T')[0];
     const hasFunSpend = transactions.some(t => t.date.startsWith(dateStr) && t.type === 'fun');
 
