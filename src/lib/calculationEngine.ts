@@ -10,8 +10,10 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
   const disposableIncome = setup.income - savingsAmount - totalFixedCosts - monthlyNecessityEstimate;
 
-  // Token rate: tokens earned per £1 necessity spend
-  const tokenRate = disposableIncome > 0 ? Math.max(0.5, Math.min(2, disposableIncome / (monthlyNecessityEstimate || 1))) : 0;
+  // Token rate (base, before BM): TR_base = D * (D - NE) / NE * 0.66
+  // Full formula: TR = TR_base * BM (BM applied in calculateTokensForNecessity)
+  const ne = monthlyNecessityEstimate || 1;
+  const tokenRate = disposableIncome > 0 ? Math.max(0, disposableIncome * (disposableIncome - ne) / ne * 0.66) : 0;
 
   // Weekly cap: 25% of weekly disposable
   const weeklyDisposable = disposableIncome / WEEKS_PER_MONTH;
