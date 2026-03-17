@@ -8,12 +8,13 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const totalFixedCosts = setup.fixedCosts.rent + setup.fixedCosts.utilities + setup.fixedCosts.subscriptions;
   const weeklyNE = setup.weeklyNecessities.groceries + setup.weeklyNecessities.transport + setup.weeklyNecessities.laundry;
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
-  const availableMoney = setup.income - savingsAmount - totalFixedCosts - monthlyNecessityEstimate;
+  const availableMoney = setup.income - savingsAmount - totalFixedCosts;
 
-  // Token rate (base, before BM): TR_base = D * (D - NE) / NE * 0.66
+  // Token rate (base, before BM): TR_base = NE / (D - NE) * 0.66
   // Full formula: TR = TR_base * BM (BM applied in calculateTokensForNecessity)
   const ne = monthlyNecessityEstimate || 1;
-  const tokenRate = availableMoney > 0 ? Math.max(0, availableMoney * (availableMoney - ne) / ne * 0.66) : 0;
+  const dMinusNE = availableMoney - ne;
+  const tokenRate = dMinusNE > 0 ? Math.max(0, ne / dMinusNE * 0.66) : 0;
 
   // Weekly cap: 25% of weekly available money
   const weeklyAvailable = availableMoney / WEEKS_PER_MONTH;
