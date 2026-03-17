@@ -32,7 +32,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
   const monthTransactions = transactions.filter(t => t.date >= monthStart);
   const totalSpentMonth = monthTransactions.reduce((sum, t) => sum + t.amount, 0);
-  const moneyLeftMonth = Math.max(0, availableMoney - totalSpentMonth);
+  const moneyLeftMonth = Math.max(0, disposableIncome - totalSpentMonth);
 
   // Safety state
   const safetyState = calculateSafetyState(moneyLeftMonth, availableMoney, savingsAmount);
