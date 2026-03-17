@@ -67,7 +67,7 @@ const SetupPage = () => {
     const fixedTotal = rent + utilities + subscriptions;
     const testD = income - savingsAmt - fixedTotal - testNE;
     if (testD < 0) {
-      setNecError('Exceeds available money');
+      setNecError('Exceeds disposable income');
       return;
     }
     setNecError('');

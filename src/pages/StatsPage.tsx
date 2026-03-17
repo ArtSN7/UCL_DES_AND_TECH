@@ -163,7 +163,7 @@ const StatsPage = () => {
                   <p className="text-lg font-semibold font-mono text-primary mt-1">×{snapshot.metrics.tokenRate.toFixed(2)}</p>
                 </div>
                 <div className="rounded-2xl bg-muted/30 p-4">
-                  <p className="text-xs text-muted-foreground">Available</p>
+                  <p className="text-xs text-muted-foreground">Disposable Income</p>
                   <p className="text-lg font-semibold font-mono text-success mt-1">£{snapshot.metrics.availableMoney.toFixed(0)}</p>
                 </div>
               </>
