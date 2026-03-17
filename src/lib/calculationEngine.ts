@@ -35,7 +35,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   const moneyLeftMonth = Math.max(0, disposableIncome - totalSpentMonth);
 
   // Safety state
-  const safetyState = calculateSafetyState(moneyLeftMonth, availableMoney, savingsAmount);
+  const safetyState = calculateSafetyState(moneyLeftMonth, disposableIncome, savingsAmount);
 
   return {
     availableMoney: Math.round(availableMoney * 100) / 100,
