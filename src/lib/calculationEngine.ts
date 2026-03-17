@@ -19,7 +19,7 @@ export function calculateMetrics(setup: UserSetup, transactions: Transaction[], 
   } else {
     // Token rate (base, before BM): TR = (D - NE) / NE * 0.66
     const ne = monthlyNecessityEstimate || 1;
-    const dMinusNE = availableMoney - ne;
+    const dMinusNE = disposableIncome - ne;
     tokenRate = dMinusNE > 0 ? Math.max(0, dMinusNE / ne * 0.66) : 0;
   }
 
