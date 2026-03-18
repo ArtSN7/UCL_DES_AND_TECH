@@ -11,9 +11,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.jwt import AuthUser
+from app.models.notification import Notification
 from app.models.recurring_rule import RecurringRule
 from app.models.transaction import Transaction
-from app.repositories import RecurringRuleRepository, TokenLedgerRepository, TransactionRepository, UserSettingsRepository
+from app.repositories import (
+    NotificationRepository,
+    RecurringRuleRepository,
+    TokenLedgerRepository,
+    TransactionRepository,
+    UserRuntimeStateRepository,
+    UserSettingsRepository,
+)
 from app.schemas.enums import (
     RecurringFrequency,
     TransactionCategory,
@@ -52,6 +60,8 @@ class BudgetService:
         self.tx_repo = TransactionRepository(db)
         self.ledger_repo = TokenLedgerRepository(db)
         self.recurring_repo = RecurringRuleRepository(db)
+        self.notification_repo = NotificationRepository(db)
+        self.runtime_repo = UserRuntimeStateRepository(db)
 
     def _serialize_setup(self, settings) -> dict:
         return {
@@ -106,6 +116,18 @@ class BudgetService:
             "active": rule.active,
             "createdAt": rule.created_at,
             "updatedAt": rule.updated_at,
+        }
+
+    def _serialize_notification(self, notification: Notification) -> dict:
+        return {
+            "id": notification.id,
+            "type": notification.type,
+            "title": notification.title,
+            "message": notification.message,
+            "payload": notification.payload_json,
+            "isRead": notification.is_read,
+            "createdAt": notification.created_at,
+            "readAt": notification.read_at,
         }
 
     def get_setup(self):
@@ -514,6 +536,39 @@ class BudgetService:
         self.recurring_repo.delete(rule)
         self.db.commit()
 
+    def list_notifications(self, *, limit: int, offset: int, unread_only: bool):
+        items = self.notification_repo.list_for_user(
+            self.user.user_id,
+            limit=limit,
+            offset=offset,
+            unread_only=unread_only,
+        )
+        total = self.notification_repo.total_for_user(self.user.user_id, unread_only=unread_only)
+        return {
+            "items": [self._serialize_notification(item) for item in items],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+
+    def get_notifications_unread_count(self):
+        return {"unreadCount": self.notification_repo.unread_count(self.user.user_id)}
+
+    def mark_notification_read(self, notification_id: str):
+        notification = self.notification_repo.get(self.user.user_id, notification_id)
+        if notification is None:
+            raise api_error("NOT_FOUND", "Notification not found", status_code=404)
+
+        notification = self.notification_repo.mark_read(notification)
+        self.db.commit()
+        self.db.refresh(notification)
+        return self._serialize_notification(notification)
+
+    def mark_all_notifications_read(self):
+        marked_count = self.notification_repo.mark_all_read(self.user.user_id)
+        self.db.commit()
+        return {"markedCount": marked_count}
+
     def export_csv(self) -> str:
         self._process_due_recurring_charges()
         txs = self.tx_repo.list_for_user(self.user.user_id)
@@ -537,5 +592,8 @@ class BudgetService:
         setup = self.settings_repo.get(self.user.user_id)
         if setup:
             self.db.delete(setup)
+
+        self.notification_repo.delete_for_user(self.user.user_id)
+        self.runtime_repo.delete_for_user(self.user.user_id)
 
         self.db.commit()

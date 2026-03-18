@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import recurring_rule, token_ledger, transaction, user_settings  # noqa: F401
+from app.models import notification, recurring_rule, token_ledger, transaction, user_runtime_state, user_settings  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.supabase_db_url)

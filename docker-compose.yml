@@ -1,4 +1,12 @@
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
   backend:
     build:
       context: ./backend
@@ -12,6 +20,9 @@ services:
       SUPABASE_AUDIENCE: ${SUPABASE_AUDIENCE}
       SUPABASE_ISSUER: ${SUPABASE_ISSUER}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      CELERY_TIMEZONE: ${CELERY_TIMEZONE:-UTC}
     ports:
       - "8000:8000"
     command: >
@@ -19,6 +30,54 @@ services:
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     volumes:
       - ./backend:/app
+    depends_on:
+      - redis
+
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL}
+      SUPABASE_AUDIENCE: ${SUPABASE_AUDIENCE}
+      SUPABASE_ISSUER: ${SUPABASE_ISSUER}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      CELERY_TIMEZONE: ${CELERY_TIMEZONE:-UTC}
+    command: >
+      sh -c "celery -A app.workers.celery_app.celery_app worker --loglevel=info"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - backend
+      - redis
+
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL}
+      SUPABASE_AUDIENCE: ${SUPABASE_AUDIENCE}
+      SUPABASE_ISSUER: ${SUPABASE_ISSUER}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      CELERY_TIMEZONE: ${CELERY_TIMEZONE:-UTC}
+    command: >
+      sh -c "celery -A app.workers.celery_app.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - backend
+      - redis
 
   frontend:
     build:
@@ -37,3 +96,6 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+
+volumes:
+  redis_data:

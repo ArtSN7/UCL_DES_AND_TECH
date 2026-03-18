@@ -7,6 +7,7 @@ from app.api.routes import (
     export_router,
     health_router,
     me_router,
+    notifications_router,
     recurring_router,
     setup_router,
     snapshot_router,
@@ -59,6 +60,7 @@ async def unhandled_exception_handler(_, exc: Exception):
 
 app.include_router(health_router, prefix="/v1")
 app.include_router(me_router, prefix="/v1")
+app.include_router(notifications_router, prefix="/v1")
 app.include_router(setup_router, prefix="/v1")
 app.include_router(recurring_router, prefix="/v1")
 app.include_router(snapshot_router, prefix="/v1")

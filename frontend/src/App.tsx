@@ -12,6 +12,7 @@ import LogTransactionPage from "./pages/LogTransactionPage";
 import SafetyValvePage from "./pages/SafetyValvePage";
 import StatsPage from "./pages/StatsPage";
 import ProfilePage from "./pages/ProfilePage";
+import NotificationsPage from "./pages/NotificationsPage";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/log" element={<RequireAuth><LogTransactionPage /></RequireAuth>} />
             <Route path="/safety" element={<RequireAuth><SafetyValvePage /></RequireAuth>} />
             <Route path="/stats" element={<RequireAuth><StatsPage /></RequireAuth>} />
+            <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

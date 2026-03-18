@@ -108,6 +108,28 @@ export interface BudgetSnapshot {
   weekStartDate: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  payload: Record<string, unknown> | null;
+  isRead: boolean;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface NotificationUnreadCountResponse {
+  unreadCount: number;
+}
+
 export const NECESSITY_CATEGORIES: { value: NecessityCategory; label: string }[] = [
   { value: 'groceries', label: 'Groceries' },
   { value: 'transport', label: 'Transport' },

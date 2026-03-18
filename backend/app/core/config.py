@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     supabase_issuer: str | None = None
 
     cors_origins: str = "http://localhost:8080"
+    celery_broker_url: str = "redis://redis:6379/0"
+    celery_result_backend: str = "redis://redis:6379/1"
+    celery_timezone: str = "UTC"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 

@@ -1,6 +1,8 @@
-import { ReactNode } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, PlusCircle, BarChart3, User } from 'lucide-react';
+import { Home, PlusCircle, BarChart3, User, Bell } from 'lucide-react';
+import { getNotificationUnreadCount } from '@/lib/budgetStore';
+import { isApiClientError } from '@/lib/apiClient';
 
 interface AppShellProps {
   children: ReactNode;
@@ -12,11 +14,42 @@ interface AppShellProps {
 const AppShell = ({ children, title, showNav = true, topRight }: AppShellProps) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  const refreshUnreadCount = useCallback(async () => {
+    try {
+      const result = await getNotificationUnreadCount();
+      setUnreadNotifications(result.unreadCount);
+    } catch (error) {
+      if (isApiClientError(error) && error.code === 'AUTH_INVALID') {
+        setUnreadNotifications(0);
+        return;
+      }
+      // Silently ignore transient failures for this badge.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showNav) return;
+    void refreshUnreadCount();
+    const handleUpdated = () => {
+      void refreshUnreadCount();
+    };
+    window.addEventListener('notifications-updated', handleUpdated);
+    const timer = setInterval(() => {
+      void refreshUnreadCount();
+    }, 30000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('notifications-updated', handleUpdated);
+    };
+  }, [location.pathname, refreshUnreadCount, showNav]);
 
   const navItems = [
     { path: '/dashboard', icon: Home, label: 'Home' },
     { path: '/log', icon: PlusCircle, label: 'Log' },
     { path: '/stats', icon: BarChart3, label: 'Stats' },
+    { path: '/notifications', icon: Bell, label: 'Alerts' },
     { path: '/profile', icon: User, label: 'Profile' },
   ];
 
@@ -48,7 +81,14 @@ const AppShell = ({ children, title, showNav = true, topRight }: AppShellProps) 
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <item.icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5]' : ''}`} />
+                  <span className="relative">
+                    <item.icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5]' : ''}`} />
+                    {item.path === '/notifications' && unreadNotifications > 0 && (
+                      <span className="absolute -top-2 -right-2 min-w-[16px] h-4 rounded-full bg-destructive text-[9px] px-1 leading-4 text-destructive-foreground text-center font-semibold">
+                        {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-[10px] font-medium tracking-wide">{item.label}</span>
                 </button>
               );

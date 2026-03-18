@@ -1,6 +1,9 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/apiClient";
 import type {
   BudgetSnapshot,
+  NotificationItem,
+  NotificationListResponse,
+  NotificationUnreadCountResponse,
   RecurringRule,
   RecurringRuleCreateInput,
   RecurringRuleUpdateInput,
@@ -86,4 +89,29 @@ export async function updateRecurringRuleById(ruleId: string, input: RecurringRu
 
 export async function deleteRecurringRuleById(ruleId: string): Promise<void> {
   await apiDelete(`/v1/recurring/${ruleId}`);
+}
+
+export async function getNotifications(params?: {
+  limit?: number;
+  offset?: number;
+  unreadOnly?: boolean;
+}): Promise<NotificationListResponse> {
+  const query = new URLSearchParams();
+  if (params?.limit != null) query.set("limit", String(params.limit));
+  if (params?.offset != null) query.set("offset", String(params.offset));
+  if (params?.unreadOnly != null) query.set("unreadOnly", String(params.unreadOnly));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return apiGet<NotificationListResponse>(`/v1/notifications${suffix}`);
+}
+
+export async function getNotificationUnreadCount(): Promise<NotificationUnreadCountResponse> {
+  return apiGet<NotificationUnreadCountResponse>("/v1/notifications/unread-count");
+}
+
+export async function markNotificationReadById(notificationId: string): Promise<NotificationItem> {
+  return apiPatch<NotificationItem>(`/v1/notifications/${notificationId}/read`, {});
+}
+
+export async function markAllNotificationsRead(): Promise<{ markedCount: number }> {
+  return apiPost<{ markedCount: number }>("/v1/notifications/read-all", {});
 }

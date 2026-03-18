@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.user_settings import UserSettings
@@ -29,3 +30,7 @@ class UserSettingsRepository:
 
         self.db.flush()
         return instance
+
+    def list_user_ids(self) -> list[str]:
+        stmt = select(UserSettings.user_id).order_by(UserSettings.user_id.asc())
+        return [row[0] for row in self.db.execute(stmt).all()]
