@@ -1,64 +1,18 @@
-# FunFund Monorepo
+# Supabase + backend runtime
+SUPABASE_DB_URL=postgresql+psycopg://postgres.jarlnfljhhdkjmdsuulv:jadQa8-moznew-rozcup@aws-1-eu-west-1.pooler.supabase.com:5432/postgres
+SUPABASE_URL=https://jarlnfljhhdkjmdsuulv.supabase.co
+SUPABASE_JWKS_URL=https://jarlnfljhhdkjmdsuulv.supabase.co/auth/v1/.well-known/jwks.json
+SUPABASE_AUDIENCE=authenticated
+SUPABASE_ISSUER=https://jarlnfljhhdkjmdsuulv.supabase.co/auth/v1
+CORS_ORIGINS=http://localhost:8080
 
-## Layout
+# Frontend runtime
+VITE_API_BASE_URL=http://localhost:8000
+VITE_SUPABASE_URL=https://jarlnfljhhdkjmdsuulv.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImphcmxuZmxqaGhka2ptZHN1dWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NTk2MjAsImV4cCI6MjA4OTQzNTYyMH0.kTEuVcqa6DlPMSTGuLZJNg9BZXQzWSRoIdEhGe5QJKQ
 
-- `frontend/`: React + Vite client
-- `backend/`: FastAPI API + SQLAlchemy + Alembic
-- `docker-compose.yml`: local full stack runtime (frontend, backend, redis, celery worker, celery beat)
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImphcmxuZmxqaGhka2ptZHN1dWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NTk2MjAsImV4cCI6MjA4OTQzNTYyMH0.kTEuVcqa6DlPMSTGuLZJNg9BZXQzWSRoIdEhGe5QJKQ
 
-## Prerequisites
-
-- Docker Desktop
-- Supabase project credentials for Auth + Postgres
-
-## Environment Setup
-
-1. Copy env template:
-
-```bash
-cp .env.example .env
-```
-
-2. Fill `.env` with your real Supabase values.
-
-## Run Full Stack (Always-On Workers)
-
-```bash
-docker compose up --build
-```
-
-Services:
-
-- Frontend: `http://localhost:8080`
-- Backend health: `http://localhost:8000/v1/health`
-- Redis: `localhost:6379`
-- Celery worker + beat: run automatically via Docker services
-
-## Local Dev Without Docker
-
-Frontend:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Backend:
-
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload --port 8000
-```
-
-Celery (optional local):
-
-```bash
-cd backend
-celery -A app.workers.celery_app.celery_app worker --loglevel=info
-celery -A app.workers.celery_app.celery_app beat --loglevel=info
-```
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/1
+CELERY_TIMEZONE=UTC
