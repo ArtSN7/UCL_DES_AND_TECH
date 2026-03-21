@@ -148,6 +148,64 @@ class BudgetService:
         ledger = self.ledger_repo.list_for_user(self.user.user_id)
         return settings, txs, ledger
 
+    def _active_recurring_monthly_total(self, *, exclude_rule_id: str | None = None) -> float:
+        total = 0.0
+        for rule in self.recurring_repo.list_for_user(self.user.user_id):
+            if exclude_rule_id is not None and rule.id == exclude_rule_id:
+                continue
+            if rule.active:
+                total += float(rule.amount)
+        return round(total, 2)
+
+    @staticmethod
+    def _base_disposable_without_recurring(settings) -> float:
+        income = float(settings.income)
+        savings_amount = income * (float(settings.savings_percent) / 100.0)
+        fixed_base = float(settings.rent) + float(settings.utilities) + float(settings.subscriptions)
+        return round(income - (savings_amount + fixed_base), 2)
+
+    def _validate_recurring_budget_limit(
+        self,
+        *,
+        recurring_amount: float,
+        recurring_active: bool,
+        exclude_rule_id: str | None = None,
+    ) -> None:
+        if not recurring_active:
+            return
+
+        settings = self.settings_repo.get(self.user.user_id)
+        if settings is None:
+            # Setup may not be saved yet during onboarding; enforce this limit once settings exist.
+            return
+
+        current_active_total = self._active_recurring_monthly_total(exclude_rule_id=exclude_rule_id)
+        projected_active_total = round(current_active_total + float(recurring_amount), 2)
+        max_allowed_total = max(0.0, self._base_disposable_without_recurring(settings))
+
+        if projected_active_total <= max_allowed_total + 1e-9:
+            return
+
+        preview_metrics = calculate_metrics(
+            settings,
+            [],
+            streak_multiplier=1.0,
+            recurring_monthly_total=projected_active_total,
+        )
+        raise api_error(
+            "RECURRING_BUDGET_EXCEEDED",
+            "Active recurring commitments exceed disposable income.",
+            details={
+                "currentActiveRecurringMonthly": round(current_active_total, 2),
+                "attemptedRuleAmount": round(float(recurring_amount), 2),
+                "projectedActiveRecurringMonthly": round(projected_active_total, 2),
+                "maxAllowedRecurringMonthly": round(max_allowed_total, 2),
+                "projectedDisposableIncome": preview_metrics.disposable_income,
+                "projectedWeeklyCap": preview_metrics.weekly_cap,
+            },
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
     def _validate_pair(self, tx_type: str, category: str):
         try:
             tx_type_enum = TransactionType(tx_type)
@@ -253,7 +311,13 @@ class BudgetService:
 
         metrics = None
         if settings:
-            metrics_obj = calculate_metrics(settings, txs, streak_multiplier=streak_multiplier)
+            recurring_total = self._active_recurring_monthly_total()
+            metrics_obj = calculate_metrics(
+                settings,
+                txs,
+                streak_multiplier=streak_multiplier,
+                recurring_monthly_total=recurring_total,
+            )
             metrics = {
                 "disposableIncome": metrics_obj.disposable_income,
                 "tokenRate": metrics_obj.token_rate,
@@ -261,6 +325,7 @@ class BudgetService:
                 "monthlyNecessityEstimate": metrics_obj.monthly_necessity_estimate,
                 "savingsAmount": metrics_obj.savings_amount,
                 "totalFixedCosts": metrics_obj.total_fixed_costs,
+                "activeRecurringMonthly": recurring_total,
                 "moneyLeftMonth": metrics_obj.money_left_month,
                 "safetyState": metrics_obj.safety_state,
             }
@@ -294,7 +359,13 @@ class BudgetService:
 
         streak = calculate_boring_streak(txs)
         streak_multiplier = calculate_streak_multiplier(streak)
-        metrics = calculate_metrics(settings, txs, streak_multiplier=streak_multiplier)
+        recurring_total = self._active_recurring_monthly_total()
+        metrics = calculate_metrics(
+            settings,
+            txs,
+            streak_multiplier=streak_multiplier,
+            recurring_monthly_total=recurring_total,
+        )
         available_tokens = calculate_available_tokens(ledger)
 
         if payload.type == TransactionType.fun:
@@ -387,7 +458,13 @@ class BudgetService:
 
         streak = calculate_boring_streak(txs_without_current)
         streak_multiplier = calculate_streak_multiplier(streak)
-        metrics = calculate_metrics(settings, txs_without_current, streak_multiplier=streak_multiplier)
+        recurring_total = self._active_recurring_monthly_total()
+        metrics = calculate_metrics(
+            settings,
+            txs_without_current,
+            streak_multiplier=streak_multiplier,
+            recurring_monthly_total=recurring_total,
+        )
 
         available_tokens = calculate_available_tokens(ledger_without_current)
         if tx.type == TransactionType.fun.value:
@@ -472,6 +549,11 @@ class BudgetService:
         if not name:
             raise api_error("VALIDATION_ERROR", "Recurring rule name cannot be empty", status_code=422)
 
+        self._validate_recurring_budget_limit(
+            recurring_amount=payload.amount,
+            recurring_active=payload.active,
+        )
+
         today = datetime.now(UTC).date()
         start_date = payload.startDate or today
         next_due = self._first_due_on_or_after(start_date, payload.dueDay, today)
@@ -506,6 +588,15 @@ class BudgetService:
             if not next_name:
                 raise api_error("VALIDATION_ERROR", "Recurring rule name cannot be empty", status_code=422)
             rule.name = next_name
+
+        next_amount = float(payload.amount) if payload.amount is not None else float(rule.amount)
+        next_active = payload.active if payload.active is not None else rule.active
+        self._validate_recurring_budget_limit(
+            recurring_amount=next_amount,
+            recurring_active=next_active,
+            exclude_rule_id=rule.id,
+        )
+
         if payload.category is not None:
             rule.category = payload.category.value
         if payload.amount is not None:

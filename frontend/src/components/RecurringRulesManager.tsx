@@ -23,6 +23,15 @@ interface RecurringDraft {
   active: boolean;
 }
 
+interface RecurringRulesManagerProps {
+  income: number;
+  savingsPercent: number;
+  rent: number;
+  utilities: number;
+  subscriptions: number;
+  onActiveMonthlyTotalChange?: (total: number) => void;
+}
+
 const DEFAULT_NEW_RULE: RecurringDraft = {
   name: "",
   category: "subscription",
@@ -47,7 +56,14 @@ const normalizeDueDay = (raw: string): number => {
 
 const isValidDraft = (draft: RecurringDraft): boolean => draft.name.trim().length > 0 && draft.amount > 0;
 
-const RecurringRulesManager = () => {
+const RecurringRulesManager = ({
+  income,
+  savingsPercent,
+  rent,
+  utilities,
+  subscriptions,
+  onActiveMonthlyTotalChange,
+}: RecurringRulesManagerProps) => {
   const [rules, setRules] = useState<RecurringRule[]>([]);
   const [drafts, setDrafts] = useState<Record<string, RecurringDraft>>({});
   const [newRule, setNewRule] = useState<RecurringDraft>(DEFAULT_NEW_RULE);
@@ -84,6 +100,28 @@ const RecurringRulesManager = () => {
   }, [loadRules]);
 
   const hasRules = useMemo(() => rules.length > 0, [rules.length]);
+  const disposableMonthlyLimit = useMemo(() => {
+    const savingsAmount = income * (savingsPercent / 100);
+    const fixedBase = rent + utilities + subscriptions;
+    return Math.max(0, income - savingsAmount - fixedBase);
+  }, [income, savingsPercent, rent, utilities, subscriptions]);
+  const activeRecurringMonthly = useMemo(
+    () => Number(rules.reduce((sum, rule) => sum + (rule.active ? rule.amount : 0), 0).toFixed(2)),
+    [rules]
+  );
+  const remainingRecurringMonthly = useMemo(
+    () => Number(Math.max(0, disposableMonthlyLimit - activeRecurringMonthly).toFixed(2)),
+    [disposableMonthlyLimit, activeRecurringMonthly]
+  );
+  const createProjectedTotal = useMemo(
+    () => Number((activeRecurringMonthly + (newRule.active ? newRule.amount : 0)).toFixed(2)),
+    [activeRecurringMonthly, newRule.active, newRule.amount]
+  );
+  const createExceedsLimit = createProjectedTotal > disposableMonthlyLimit + 1e-9;
+
+  useEffect(() => {
+    onActiveMonthlyTotalChange?.(activeRecurringMonthly);
+  }, [activeRecurringMonthly, onActiveMonthlyTotalChange]);
 
   const updateDraft = (ruleId: string, patch: Partial<RecurringDraft>) => {
     setDrafts((prev) => ({
@@ -97,6 +135,14 @@ const RecurringRulesManager = () => {
 
   const handleCreate = async () => {
     if (!isValidDraft(newRule)) return;
+    if (createExceedsLimit) {
+      toast({
+        title: "Recurring limit exceeded",
+        description: `Active recurring total cannot exceed £${disposableMonthlyLimit.toFixed(2)} / month.`,
+      });
+      return;
+    }
+
     setCreating(true);
     try {
       await createRecurringRule({
@@ -125,6 +171,23 @@ const RecurringRulesManager = () => {
   const handleSave = async (ruleId: string) => {
     const draft = drafts[ruleId];
     if (!draft || !isValidDraft(draft)) return;
+
+    const projectedTotal = Number(
+      (
+        rules.reduce((sum, rule) => {
+          if (rule.id === ruleId || !rule.active) return sum;
+          return sum + rule.amount;
+        }, 0) + (draft.active ? draft.amount : 0)
+      ).toFixed(2)
+    );
+    if (projectedTotal > disposableMonthlyLimit + 1e-9) {
+      toast({
+        title: "Recurring limit exceeded",
+        description: `Active recurring total cannot exceed £${disposableMonthlyLimit.toFixed(2)} / month.`,
+      });
+      return;
+    }
+
     setSavingId(ruleId);
     try {
       await updateRecurringRuleById(ruleId, {
@@ -167,6 +230,23 @@ const RecurringRulesManager = () => {
   return (
     <section>
       <h2 className="text-sm font-medium text-foreground mb-3">Recurring Rules</h2>
+
+      <div className="rounded-2xl bg-muted/20 border border-border/50 p-3 mb-3 space-y-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">Recurring limit (from disposable income)</span>
+          <span className="font-mono text-foreground">£{disposableMonthlyLimit.toFixed(2)}/mo</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">Active recurring total</span>
+          <span className="font-mono text-foreground">£{activeRecurringMonthly.toFixed(2)}/mo</span>
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">Remaining recurring room</span>
+          <span className={`font-mono ${remainingRecurringMonthly > 0 ? "text-success" : "text-warning"}`}>
+            £{remainingRecurringMonthly.toFixed(2)}/mo
+          </span>
+        </div>
+      </div>
 
       <div className="rounded-2xl bg-muted/20 border border-border/50 p-3 flex flex-col gap-3">
         <Input
@@ -227,11 +307,16 @@ const RecurringRulesManager = () => {
 
         <Button
           onClick={handleCreate}
-          disabled={!isValidDraft(newRule) || creating}
+          disabled={!isValidDraft(newRule) || creating || createExceedsLimit}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {creating ? "Adding..." : "Add Recurring Rule"}
         </Button>
+        {createExceedsLimit && (
+          <p className="text-xs text-destructive">
+            Adding this rule would exceed your recurring limit of £{disposableMonthlyLimit.toFixed(2)}/mo.
+          </p>
+        )}
       </div>
 
       <div className="mt-3 flex flex-col gap-2">
@@ -241,6 +326,15 @@ const RecurringRulesManager = () => {
         {rules.map((rule) => {
           const draft = drafts[rule.id];
           if (!draft) return null;
+          const projectedTotal = Number(
+            (
+              rules.reduce((sum, item) => {
+                if (item.id === rule.id || !item.active) return sum;
+                return sum + item.amount;
+              }, 0) + (draft.active ? draft.amount : 0)
+            ).toFixed(2)
+          );
+          const saveExceedsLimit = projectedTotal > disposableMonthlyLimit + 1e-9;
 
           return (
             <div key={rule.id} className="rounded-2xl bg-muted/20 border border-border/50 p-3 flex flex-col gap-3">
@@ -297,10 +391,14 @@ const RecurringRulesManager = () => {
                 </div>
               </div>
 
+              <p className="text-xs text-muted-foreground">
+                Due day {draft.dueDay} each month. Next due: <span className="font-mono">{rule.nextDueDate}</span>
+              </p>
+
               <div className="flex gap-2">
                 <Button
                   onClick={() => handleSave(rule.id)}
-                  disabled={!isValidDraft(draft) || savingId === rule.id}
+                  disabled={!isValidDraft(draft) || savingId === rule.id || saveExceedsLimit}
                   className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {savingId === rule.id ? "Saving..." : "Save"}
@@ -314,6 +412,11 @@ const RecurringRulesManager = () => {
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+              {saveExceedsLimit && (
+                <p className="text-xs text-destructive">
+                  Saving this rule would exceed your recurring limit of £{disposableMonthlyLimit.toFixed(2)}/mo.
+                </p>
+              )}
             </div>
           );
         })}

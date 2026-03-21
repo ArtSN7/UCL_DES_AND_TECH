@@ -14,6 +14,7 @@ class DerivedMetricsDTO(BaseModel):
     monthlyNecessityEstimate: float
     savingsAmount: float
     totalFixedCosts: float
+    activeRecurringMonthly: float
     moneyLeftMonth: float
     safetyState: SafetyState
 

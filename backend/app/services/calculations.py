@@ -71,13 +71,19 @@ def calculate_metrics(
     transactions: list[Transaction],
     *,
     streak_multiplier: float,
+    recurring_monthly_total: float = 0.0,
     now: datetime | None = None,
 ) -> DerivedMetrics:
     income = float(settings.income)
     savings_percent = float(settings.savings_percent)
 
     savings_amount = income * (savings_percent / 100)
-    total_fixed_costs = float(settings.rent) + float(settings.utilities) + float(settings.subscriptions)
+    total_fixed_costs = (
+        float(settings.rent)
+        + float(settings.utilities)
+        + float(settings.subscriptions)
+        + max(0.0, float(recurring_monthly_total))
+    )
 
     weekly_ne = float(settings.weekly_groceries) + float(settings.weekly_transport) + float(settings.weekly_laundry)
     monthly_ne = weekly_ne * WEEKS_PER_MONTH

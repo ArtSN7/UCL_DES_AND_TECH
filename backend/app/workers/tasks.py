@@ -14,6 +14,7 @@ from app.models.transaction import Transaction
 from app.models.user_settings import UserSettings
 from app.repositories import (
     NotificationRepository,
+    RecurringRuleRepository,
     TokenLedgerRepository,
     TransactionRepository,
     UserRuntimeStateRepository,
@@ -135,6 +136,7 @@ def run_safety_monitor() -> dict:
             try:
                 settings_repo = UserSettingsRepository(db)
                 tx_repo = TransactionRepository(db)
+                recurring_repo = RecurringRuleRepository(db)
                 ledger_repo = TokenLedgerRepository(db)
                 runtime_repo = UserRuntimeStateRepository(db)
                 notification_repo = NotificationRepository(db)
@@ -147,10 +149,20 @@ def run_safety_monitor() -> dict:
 
                 txs = tx_repo.list_for_user(user_id)
                 ledger = ledger_repo.list_for_user(user_id)
+                recurring_rules = recurring_repo.list_for_user(user_id)
+                recurring_total = round(
+                    sum(float(rule.amount) for rule in recurring_rules if rule.active),
+                    2,
+                )
 
                 streak_days = calculate_boring_streak(txs)
                 streak_multiplier = calculate_streak_multiplier(streak_days)
-                metrics = calculate_metrics(settings, txs, streak_multiplier=streak_multiplier)
+                metrics = calculate_metrics(
+                    settings,
+                    txs,
+                    streak_multiplier=streak_multiplier,
+                    recurring_monthly_total=recurring_total,
+                )
                 weekly_earned = calculate_weekly_tokens_earned(ledger, get_week_start())
 
                 runtime = runtime_repo.get_or_create(user_id)

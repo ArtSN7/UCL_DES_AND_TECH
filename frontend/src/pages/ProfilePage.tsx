@@ -49,6 +49,7 @@ const ProfilePage = () => {
   const [groceries, setGroceries] = useState(0);
   const [transport, setTransport] = useState(0);
   const [laundry, setLaundry] = useState(0);
+  const [activeRecurringMonthly, setActiveRecurringMonthly] = useState(0);
   const [necError, setNecError] = useState("");
 
   useEffect(() => {
@@ -103,7 +104,7 @@ const ProfilePage = () => {
     [income, savingsPercent, rent, utilities, subscriptions, groceries, transport, laundry, existing]
   );
 
-  const metrics = calculateMetrics(previewSetup, [], [], 1);
+  const metrics = calculateMetrics(previewSetup, [], [], 1, activeRecurringMonthly);
 
   const handleNecessityChange = (setter: (v: number) => void, newVal: number, otherTwo: number) => {
     const testNE = (newVal + otherTwo) * WEEKS_PER_MONTH;
@@ -229,7 +230,14 @@ const ProfilePage = () => {
           {necError && <p className="text-xs text-destructive mt-2">{necError}</p>}
         </section>
 
-        <RecurringRulesManager />
+        <RecurringRulesManager
+          income={income}
+          savingsPercent={savingsPercent}
+          rent={rent}
+          utilities={utilities}
+          subscriptions={subscriptions}
+          onActiveMonthlyTotalChange={setActiveRecurringMonthly}
+        />
 
         <div className="sticky bottom-4 glass-card p-4 flex flex-col gap-3">
           <div className="flex justify-between text-sm">
@@ -241,6 +249,10 @@ const ProfilePage = () => {
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Weekly Cap</span>
             <span className="font-semibold font-mono text-primary">{metrics.weeklyCap.toFixed(1)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Active Recurring (Monthly)</span>
+            <span className="font-semibold font-mono text-foreground">£{activeRecurringMonthly.toFixed(2)}</span>
           </div>
           <Button
             onClick={handleSave}

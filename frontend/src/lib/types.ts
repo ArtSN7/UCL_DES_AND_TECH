@@ -23,6 +23,7 @@ export interface DerivedMetrics {
   monthlyNecessityEstimate: number;
   savingsAmount: number;
   totalFixedCosts: number;
+  activeRecurringMonthly: number;
   moneyLeftMonth: number;
   safetyState: SafetyState;
 }

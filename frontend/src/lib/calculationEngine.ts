@@ -11,10 +11,15 @@ export function calculateMetrics(
   setup: UserSetup,
   transactions: Transaction[],
   _ledger: TokenLedgerEntry[],
-  streakMultiplier = 1
+  streakMultiplier = 1,
+  recurringMonthlyTotal = 0
 ): DerivedMetrics {
   const savingsAmount = setup.income * (setup.savingsPercent / 100);
-  const totalFixedCosts = setup.fixedCosts.rent + setup.fixedCosts.utilities + setup.fixedCosts.subscriptions;
+  const totalFixedCosts =
+    setup.fixedCosts.rent +
+    setup.fixedCosts.utilities +
+    setup.fixedCosts.subscriptions +
+    Math.max(0, recurringMonthlyTotal);
   const weeklyNE = setup.weeklyNecessities.groceries + setup.weeklyNecessities.transport + setup.weeklyNecessities.laundry;
   const monthlyNecessityEstimate = weeklyNE * WEEKS_PER_MONTH;
   const disposableIncome = setup.income - savingsAmount - totalFixedCosts;
@@ -51,6 +56,7 @@ export function calculateMetrics(
     monthlyNecessityEstimate: round2(monthlyNecessityEstimate),
     savingsAmount: round2(savingsAmount),
     totalFixedCosts: round2(totalFixedCosts),
+    activeRecurringMonthly: round2(Math.max(0, recurringMonthlyTotal)),
     moneyLeftMonth: round2(moneyLeftMonth),
     safetyState,
   };

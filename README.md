@@ -1,18 +1,1 @@
-# Supabase + backend runtime
-SUPABASE_DB_URL=postgresql+psycopg://postgres.jarlnfljhhdkjmdsuulv:jadQa8-moznew-rozcup@aws-1-eu-west-1.pooler.supabase.com:5432/postgres
-SUPABASE_URL=https://jarlnfljhhdkjmdsuulv.supabase.co
-SUPABASE_JWKS_URL=https://jarlnfljhhdkjmdsuulv.supabase.co/auth/v1/.well-known/jwks.json
-SUPABASE_AUDIENCE=authenticated
-SUPABASE_ISSUER=https://jarlnfljhhdkjmdsuulv.supabase.co/auth/v1
-CORS_ORIGINS=http://localhost:8080
-
-# Frontend runtime
-VITE_API_BASE_URL=http://localhost:8000
-VITE_SUPABASE_URL=https://jarlnfljhhdkjmdsuulv.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImphcmxuZmxqaGhka2ptZHN1dWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NTk2MjAsImV4cCI6MjA4OTQzNTYyMH0.kTEuVcqa6DlPMSTGuLZJNg9BZXQzWSRoIdEhGe5QJKQ
-
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImphcmxuZmxqaGhka2ptZHN1dWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NTk2MjAsImV4cCI6MjA4OTQzNTYyMH0.kTEuVcqa6DlPMSTGuLZJNg9BZXQzWSRoIdEhGe5QJKQ
-
-CELERY_BROKER_URL=redis://redis:6379/0
-CELERY_RESULT_BACKEND=redis://redis:6379/1
-CELERY_TIMEZONE=UTC
+to run an app: docker compose up --build
